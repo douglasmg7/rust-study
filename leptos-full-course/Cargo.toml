@@ -2,7 +2,7 @@
 resolver = "2"
 members = [
   "module-01-intro",
-  # "module-02-components",
+  "module-02-components",
   # "module-03-reactivity",
   # "module-04-control-flow",
   # "module-05-forms",
