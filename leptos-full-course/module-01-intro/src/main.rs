@@ -9,6 +9,7 @@
 //! comments that explain both what each function does and why it
 //! matters in a Leptos application.
 
+use chrono::{Datelike, Utc};
 use leptos::prelude::*;
 
 // ============================================================================
@@ -59,6 +60,15 @@ fn Welcome(
     }
 }
 
+#[component]
+fn Footer(#[prop(into)] text: String) -> impl IntoView {
+    view! {
+        <div style="padding: 1rem; background: #fefce8; border-radius: 8px; margin: 8px 0;">
+            <p style="margin: 0 0 4px;">{text}</p>
+        </div>
+    }
+}
+
 /// Explains the `feature list` step in this lesson.
 ///
 /// What it does: renders the `FeatureList` component for one focused part of the lesson UI.
@@ -92,6 +102,15 @@ fn ClickCounter() -> impl IntoView {
             format!("{} clicks", count.get())
         }
     };
+    let mut btn_plus_clicked = false;
+    let btn_plus_label = move || {
+        if count.get() == 0 && !btn_plus_clicked {
+            "Not Clicket Yet".to_string()
+        } else {
+            btn_plus_clicked = true;
+            format!("Plus One")
+        }
+    };
 
     view! {
         <div style="padding: 1rem; background: #fdf4ff; border-radius: 8px; margin: 8px 0;">
@@ -101,7 +120,19 @@ fn ClickCounter() -> impl IntoView {
                 style="padding: 8px 16px; background: #7c3aed; color: white; border: none; border-radius: 6px; cursor: pointer; margin-right: 8px;"
                 on:click=move |_| set_count.update(|n| *n += 1)
             >
-                "Click me"
+                {btn_plus_label}
+            </button>
+            <button
+                style="padding: 8px 16px; background: #7c3aed; color: white; border: none; border-radius: 6px; cursor: pointer; margin-right: 8px;"
+                on:click=move |_| set_count.update(|n| *n -= 1)
+            >
+                "Minus One"
+            </button>
+            <button
+                style="padding: 8px 16px; background: #7c3aed; color: white; border: none; border-radius: 6px; cursor: pointer; margin-right: 8px;"
+                on:click=move |_| set_count.update(|n| *n *= 2)
+            >
+                "Double"
             </button>
             <button
                 style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 6px; cursor: pointer;"
@@ -125,6 +156,7 @@ fn App() -> impl IntoView {
         "Type-safe server functions".to_string(),
         "Compiles to optimized WASM".to_string(),
         "Works with the Rust ecosystem".to_string(),
+        "Building components like a lego".to_string(),
     ];
 
     view! {
@@ -134,11 +166,12 @@ fn App() -> impl IntoView {
             </h1>
             <HelloWorld/>
             <Welcome
-                name="Aarambh Dev Hub"
+                name="Douglas Gomes"
                 subtitle="Learning Leptos 0.8 from zero to production".to_string()
             />
             <FeatureList features=features/>
             <ClickCounter/>
+            <Footer text=format!("{} - {}", "Douglas Gomes", Utc::now().year())/>
         </main>
     }
 }

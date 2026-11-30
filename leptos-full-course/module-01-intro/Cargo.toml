@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+chrono = { workspace = true }
 # Better panic messages in the browser console during course demos.
 console_error_panic_hook = { workspace = true }
 # HTTP fetch helpers are used by async resource modules.
