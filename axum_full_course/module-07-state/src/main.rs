@@ -170,7 +170,10 @@ fn production_state() -> AppState {
             (1, "read the module".to_string()),
             (2, "run the curl commands".to_string()),
         ]))),
-        config: Config { app_name: "axum-course", max_todos: 5 },
+        config: Config {
+            app_name: "axum-course",
+            max_todos: 5,
+        },
         greeter: Arc::new(EnglishGreeter),
         hits: Arc::new(AtomicU64::new(0)),
         clock: Arc::new(SystemClock),
@@ -211,7 +214,9 @@ fn build_app(state: AppState) -> Router {
         // Lesson 8
         .route("/whoami", get(whoami))
         .merge(admin_routes())
-        .layer(Extension(SharedLeftRight { who: "the lesson-6 layer".into() }))
+        .layer(Extension(SharedLeftRight {
+            who: "the lesson-6 layer".into(),
+        }))
         .with_state(state)
 }
 
@@ -290,7 +295,10 @@ async fn list_todos(State(state): State<AppState>) -> Json<Vec<TodoOut>> {
     let todos = state.todos.read().await;
     let mut list: Vec<TodoOut> = todos
         .iter()
-        .map(|(id, title)| TodoOut { id: *id, title: title.clone() })
+        .map(|(id, title)| TodoOut {
+            id: *id,
+            title: title.clone(),
+        })
         .collect();
     list.sort_by_key(|todo| todo.id);
     Json(list)
@@ -304,11 +312,20 @@ async fn list_todos(State(state): State<AppState>) -> Json<Vec<TodoOut>> {
 /// `state.config.max_todos` for the rule and mutates `state.todos` — two
 /// fields of one struct, one clone, no re-locks, no data copying. The
 /// architecture stays legible.
-async fn create_todo(State(state): State<AppState>, Json(input): Json<TodoIn>) -> (StatusCode, Json<TodoOut>) {
+async fn create_todo(
+    State(state): State<AppState>,
+    Json(input): Json<TodoIn>,
+) -> (StatusCode, Json<TodoOut>) {
     if input.title.trim().is_empty() {
         // Module 08 wraps replies like this in a real error type; for now a
         // plain status + message tells the Mis shaped-idea story too.
-        return (StatusCode::BAD_REQUEST, Json(TodoOut { id: 0, title: "title required".into() }));
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(TodoOut {
+                id: 0,
+                title: "title required".into(),
+            }),
+        );
     }
 
     let mut todos = state.todos.write().await;
@@ -316,33 +333,63 @@ async fn create_todo(State(state): State<AppState>, Json(input): Json<TodoIn>) -
     // The course keeps the limit as its trim: 422-style overload refusal.
     let next_id = todos.keys().max().copied().unwrap_or(0) + 1;
     if next_id > state.config.max_todos {
-        return (StatusCode::INSUFFICIENT_STORAGE, Json(TodoOut { id: next_id, title: format!("the course limit is {} todos", state.config.max_todos) }));
+        return (
+            StatusCode::INSUFFICIENT_STORAGE,
+            Json(TodoOut {
+                id: next_id,
+                title: format!("the course limit is {} todos", state.config.max_todos),
+            }),
+        );
     }
 
     todos.insert(next_id, input.title.clone());
-    (StatusCode::CREATED, Json(TodoOut { id: next_id, title: input.title }))
+    (
+        StatusCode::CREATED,
+        Json(TodoOut {
+            id: next_id,
+            title: input.title,
+        }),
+    )
 }
 
 /// GET /todos/{id} — one todo, typed, 404-style miss for unknown ids.
-async fn read_todo(State(state): State<AppState>, Path(id): Path<u32>) -> (StatusCode, Json<TodoOut>) {
+async fn read_todo(
+    State(state): State<AppState>,
+    Path(id): Path<u32>,
+) -> (StatusCode, Json<TodoOut>) {
     let todos = state.todos.read().await;
     match todos.get(&id) {
-        Some(title) => (StatusCode::OK, Json(TodoOut { id, title: title.clone() })),
+        Some(title) => (
+            StatusCode::OK,
+            Json(TodoOut {
+                id,
+                title: title.clone(),
+            }),
+        ),
         None => (
             StatusCode::NOT_FOUND,
-            Json(TodoOut { id, title: format!("no todo {id}") }),
+            Json(TodoOut {
+                id,
+                title: format!("no todo {id}"),
+            }),
         ),
     }
 }
 
 /// DELETE /todos/{id} — 200 with the removed item, or 404 if it never existed.
-async fn delete_todo(State(state): State<AppState>, Path(id): Path<u32>) -> (StatusCode, Json<TodoOut>) {
+async fn delete_todo(
+    State(state): State<AppState>,
+    Path(id): Path<u32>,
+) -> (StatusCode, Json<TodoOut>) {
     let mut todos = state.todos.write().await;
     match todos.remove(&id) {
         Some(title) => (StatusCode::OK, Json(TodoOut { id, title })),
         None => (
             StatusCode::NOT_FOUND,
-            Json(TodoOut { id, title: format!("no todo {id}") }),
+            Json(TodoOut {
+                id,
+                title: format!("no todo {id}"),
+            }),
         ),
     }
 }
@@ -443,7 +490,10 @@ struct SystemClock;
 
 impl Clock for SystemClock {
     fn now_epoch(&self) -> u64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
     }
 }
 
@@ -521,7 +571,11 @@ async fn greet_in_language(
 ) -> Response {
     match state.greeters.get(lang.as_str()) {
         Some(greeter) => greeter.greet(&name).into_response(),
-        None => (StatusCode::NOT_FOUND, format!("no greeter for '{lang}' (try en, hi, es)\n")).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            format!("no greeter for '{lang}' (try en, hi, es)\n"),
+        )
+            .into_response(),
     }
 }
 
@@ -539,7 +593,9 @@ struct UserDirectory {
 
 impl UserDirectory {
     fn demo() -> Self {
-        Self { roles: HashMap::from([("asha", "admin"), ("ravi", "reader")]) }
+        Self {
+            roles: HashMap::from([("asha", "admin"), ("ravi", "reader")]),
+        }
     }
 }
 
@@ -575,20 +631,30 @@ where
             .headers
             .get("x-user")
             .and_then(|value| value.to_str().ok())
-            .ok_or((StatusCode::UNAUTHORIZED, "send an x-user header (asha or ravi)\n"))?;
+            .ok_or((
+                StatusCode::UNAUTHORIZED,
+                "send an x-user header (asha or ravi)\n",
+            ))?;
         let role = directory
             .roles
             .get(name)
             .copied()
             .ok_or((StatusCode::FORBIDDEN, "unknown user\n"))?;
-        Ok(CurrentUser { name: name.to_string(), role })
+        Ok(CurrentUser {
+            name: name.to_string(),
+            role,
+        })
     }
 }
 
 /// GET /whoami — the handler just asks for `CurrentUser`.
 async fn whoami(user: CurrentUser) -> String {
     // "an admin", "a reader": pick the article from the first letter of the role.
-    let article = if user.role.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+    let article = if user.role.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        "an"
+    } else {
+        "a"
+    };
     format!("{} is {} {}\n", user.name, article, user.role)
 }
 
@@ -609,7 +675,8 @@ async fn admin_summary(State(state): State<AppState>, user: CurrentUser) -> Resp
     }
     let todos = state.todos.read().await.len();
     let hits = state.hits.load(Ordering::Relaxed);
-    Json(serde_json::json!({ "todos": todos, "hits": hits, "app": state.config.app_name })).into_response()
+    Json(serde_json::json!({ "todos": todos, "hits": hits, "app": state.config.app_name }))
+        .into_response()
 }
 
 #[cfg(test)]
@@ -629,7 +696,9 @@ mod tests {
     }
 
     async fn body_text(response: Response) -> String {
-        let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
         String::from_utf8(bytes.to_vec()).unwrap()
     }
 
@@ -672,13 +741,23 @@ mod tests {
 
         let reader = app
             .clone()
-            .oneshot(Request::get("/admin/summary").header("x-user", "ravi").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/admin/summary")
+                    .header("x-user", "ravi")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(reader.status(), StatusCode::FORBIDDEN);
 
         let admin = app
-            .oneshot(Request::get("/admin/summary").header("x-user", "asha").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::get("/admin/summary")
+                    .header("x-user", "asha")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(admin.status(), StatusCode::OK);
